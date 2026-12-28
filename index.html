@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iPhone viewport with safe-area support -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IronLog v3" />
+  <meta name="theme-color" content="#09090b" />
+
+  <!-- Inline SVG Data URI apple-touch-icon -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Crect x='24' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3Crect x='46' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='62' y='83' width='56' height='14' rx='4' fill='%23f4f4f5'/%3E%3Crect x='118' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='134' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3C/svg%3E" />
+
+  <title>IronLog v3 — Periodization &amp; Emulator</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'San Francisco', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* Theme tokens for easy visual critique */
+    :root {
+      --bg-canvas: #09090b;
+      --bg-surface: #18181b;
+      --bg-elevated: #27272a;
+      --border-subtle: #27272a;
+      --text-primary: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #22c55e;
+      --accent-ink: #09090b;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="emerald"] {
+      --bg-canvas: #04120d;
+      --bg-surface: #0b2219;
+      --bg-elevated: #133326;
+      --border-subtle: #1d4736;
+      --accent: #10b981;
+      --accent-ink: #04120d;
+      --accent-soft: rgba(16, 185, 129, 0.18);
+    }
+
+    html[data-theme="amber"] {
+      --bg-canvas: #0d0b08;
+      --bg-surface: #1c1812;
+      --bg-elevated: #2c251b;
+      --border-subtle: #3d3325;
+      --accent: #f59e0b;
+      --accent-ink: #0d0b08;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+    }
+
+    html[data-theme="slate-blue"] {
+      --bg-canvas: #070c16;
+      --bg-surface: #0f172a;
+      --bg-elevated: #1e293b;
+      --border-subtle: #334155;
+      --accent: #38bdf8;
+      --accent-ink: #070c16;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); color: var(--accent-ink); }
+    .accent-soft { background-color: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+    /* Desktop iPhone Emulator Frame (disabled automatically on mobile viewports) */
+    @media (min-width: 768px) {
+      body.emulator-on {
+        background: radial-gradient(circle at top, #18181b 0%, #050507 70%);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 18px 16px 32px;
+      }
+      body.emulator-on .emulator-shell {
+        width: 412px;
+        height: 844px;
+        max-height: calc(100vh - 78px);
+        border-radius: 48px;
+        border: 10px solid #27272a;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #3f3f46;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-canvas);
+      }
+      body.emulator-on .emulator-notch {
+        display: flex;
+      }
+      body.emulator-on .emulator-scroll {
+        flex: 1;
+        overflow-y: auto;
+        position: relative;
+      }
+      body.emulator-on .fixed-in-frame {
+        position: sticky !important;
+        left: auto !important;
+        transform: none !important;
+        width: 100% !important;
+      }
+    }
+
+    .emulator-notch {
+      display: none;
+      height: 28px;
+      background: var(--bg-canvas);
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .emulator-notch::after {
+      content: "";
+      width: 112px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #000;
+      border: 1px solid #27272a;
+    }
+
+    .pt-safe { padding-top: calc(var(--sat) + 10px); }
+    .pb-safe-nav { padding-bottom: calc(var(--sab) + 8px); }
+    .pb-content { padding-bottom: 24px; }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+  </style>
+</head>
+<body class="font-sans antialiased emulator-on">
+
+  <!-- Desktop Critique Toolbar (hidden on narrow mobile) -->
+  <div id="desktop-critique-bar" class="hidden md:flex items-center justify-between gap-3 w-full max-w-[820px] mb-3 px-4 py-2 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-xs">
+    <div class="flex items-center gap-2">
+      <span class="font-extrabold text-white">iPhone Emulator</span>
+      <button onclick="toggleEmulatorFrame()" id="emu-toggle-btn" class="px-2.5 py-1 rounded-lg font-bold accent-bg">Frame: ON</button>
+      <span class="text-zinc-500">Critique palette:</span>
+      <button onclick="setTheme('zinc')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-semibold">Zinc/Green</button>
+      <button onclick="setTheme('emerald')" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 font-semibold">Emerald</button>
+      <button onclick="setTheme('amber')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-semibold">Amber</button>
+      <button onclick="setTheme('slate-blue')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-300 font-semibold">Slate/Sky</button>
+    </div>
+    <span id="sync-status-pill" class="text-[11px] font-semibold text-zinc-400">Drive: Ready</span>
+  </div>
+
+  <!-- Main Mobile / Emulator Shell -->
+  <div id="app-shell" class="emulator-shell min-h-screen md:min-h-0 w-full max-w-md mx-auto relative flex flex-col" style="background-color: var(--bg-canvas);">
+    <div class="emulator-notch"></div>
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-md border-b px-4 pb-2.5 pt-safe shrink-0" style="background-color: color-mix(in srgb, var(--bg-canvas) 90%, transparent); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl accent-soft border flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-lg font-extrabold tracking-tight leading-none text-white">IronLog</h1>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded accent-soft uppercase tracking-wider">v3</span>
+            </div>
+            <p id="header-subtitle" class="text-xs text-zinc-400 mt-0.5 font-medium truncate">Wk 1 • Rot A • Hypertrophy I</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="unit-toggle-btn" onclick="toggleUnit()" class="h-8 px-2.5 rounded-xl border text-[11px] font-bold text-zinc-200 active:scale-95 transition" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">LBS</button>
+          <button onclick="openModal('sync-modal')" class="h-8 px-2.5 rounded-xl border text-[11px] font-bold text-zinc-200 active:scale-95 transition" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">Sync</button>
+          <button onclick="openModal('install-modal')" class="h-8 px-2 rounded-xl accent-soft border text-[11px] font-bold active:scale-95 transition">PWA</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Area -->
+    <main class="emulator-scroll flex-1 px-4 pt-4 pb-content overflow-x-hidden">
+
+      <!-- TAB 1: WORKOUT -->
+      <section id="tab-workout" class="space-y-4">
+        <div id="workout-launch-view" class="space-y-4">
+          <div class="rounded-2xl border p-4 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span id="banner-block-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md accent-soft">Hypertrophy I</span>
+                <h2 id="banner-week-title" class="text-base font-extrabold text-white mt-1">Week 1 — Rotation A</h2>
+              </div>
+              <button onclick="switchTab('periodization')" class="text-xs font-bold text-zinc-200 px-3 py-1.5 rounded-xl border active:scale-95 transition" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">Rules &amp; Caps</button>
+            </div>
+            <p id="banner-block-desc" class="text-xs text-zinc-400 leading-relaxed"></p>
+            <div class="grid grid-cols-4 gap-1.5 pt-1">
+              <button onclick="selectDayAndRender(1)" data-day-pill="1" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Day 1</button>
+              <button onclick="selectDayAndRender(2)" data-day-pill="2" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Day 2</button>
+              <button onclick="selectDayAndRender(3)" data-day-pill="3" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Day 3</button>
+              <button onclick="selectDayAndRender(4)" data-day-pill="4" class="day-pill py-2 rounded-xl text-xs font-bold border transition">Day 4</button>
+            </div>
+          </div>
+
+          <div id="day-preview-card" class="rounded-2xl border p-4 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);"></div>
+
+          <div class="rounded-2xl border p-3 flex items-start gap-2.5" style="background-color: color-mix(in srgb, var(--bg-surface) 60%, transparent); border-color: var(--border-subtle);">
+            <span class="text-base leading-none mt-0.5">🎾</span>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              <strong class="text-zinc-200">Tennis-Friendly Split:</strong> Chest/Back &amp; Legs early in the week; Arms &amp; Shoulders later. Injury-safe caps automatically protect Biceps, Triceps &amp; Shoulders during Weeks 10–12.
+            </p>
+          </div>
+        </div>
+
+        <div id="active-workout-view" class="hidden space-y-4">
+          <div class="rounded-2xl border p-3.5 flex items-center justify-between gap-2" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full animate-pulse shrink-0" style="background-color: var(--accent);"></span>
+                <span id="active-workout-name" class="font-extrabold text-white text-sm truncate">Day 1</span>
+              </div>
+              <p id="active-workout-meta" class="text-[11px] text-zinc-400 mt-0.5 truncate"></p>
+              <p class="text-xs text-zinc-300 font-semibold mt-1 flex items-center gap-2">
+                <span id="workout-duration" class="tabular-nums">00:00</span>
+                <span class="text-zinc-600">•</span>
+                <span id="workout-volume" class="accent-text tabular-nums">0 lbs</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="confirmCancelWorkout()" class="px-2.5 py-2 rounded-xl text-zinc-300 text-xs font-bold" style="background-color: var(--bg-elevated);">Cancel</button>
+              <button onclick="finishWorkout()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold accent-bg">Finish</button>
+            </div>
+          </div>
+
+          <div id="global-warmup-card" class="rounded-2xl border border-amber-500/30 p-3.5 space-y-3" style="background-color: var(--bg-surface);"></div>
+          <div id="active-exercises-list" class="space-y-4"></div>
+
+          <button onclick="openSwapOrAddModal('active_add')" class="w-full py-3 rounded-2xl border border-dashed border-zinc-700 text-zinc-300 font-bold text-xs flex items-center justify-center gap-1.5">
+            + Add Exercise from Library
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: PERIODIZATION & INJURY CAPS -->
+      <section id="tab-periodization" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">12-Week Periodization</h2>
+            <p class="text-xs text-zinc-400">Blocks, Rotations &amp; Joint Caps</p>
+          </div>
+          <button onclick="advanceNextSession()" class="text-xs font-extrabold px-3 py-1.5 rounded-xl accent-bg">Next Day →</button>
+        </div>
+
+        <div class="rounded-2xl border p-3.5 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-zinc-300">Select Week</span>
+            <span id="period-active-summary" class="text-[11px] font-bold accent-text">Wk 1 • Rot A</span>
+          </div>
+          <div id="weeks-grid" class="grid grid-cols-6 gap-1.5"></div>
+          <div class="flex items-center justify-between text-[10px] font-semibold text-zinc-500">
+            <span><strong class="text-emerald-400">A:</strong> 1,4,7,10</span>
+            <span><strong class="text-sky-400">B:</strong> 2,5,8,11</span>
+            <span><strong class="text-violet-400">C:</strong> 3,6,9,12</span>
+          </div>
+        </div>
+
+        <!-- Injury-Safe Muscle Group Overrides -->
+        <div class="rounded-2xl border p-3.5 space-y-2.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Injury-Safe Heavy Week Caps</h3>
+            <span class="text-[10px] text-zinc-400">Weeks 10–12</span>
+          </div>
+          <div id="injury-caps-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Rotation Exercise Editor -->
+        <div class="rounded-2xl border p-4 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <h3 class="text-sm font-extrabold text-white">Edit Rotation Plan</h3>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="setEditorRotation('A')" data-rot-btn="A" class="rot-edit-btn py-2 rounded-xl text-xs font-extrabold border">Rot A</button>
+            <button onclick="setEditorRotation('B')" data-rot-btn="B" class="rot-edit-btn py-2 rounded-xl text-xs font-extrabold border">Rot B</button>
+            <button onclick="setEditorRotation('C')" data-rot-btn="C" class="rot-edit-btn py-2 rounded-xl text-xs font-extrabold border">Rot C</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="setEditorDay(1)" data-day-edit-btn="1" class="day-edit-btn py-1.5 rounded-lg text-[11px] font-bold border">Day 1</button>
+            <button onclick="setEditorDay(2)" data-day-edit-btn="2" class="day-edit-btn py-1.5 rounded-lg text-[11px] font-bold border">Day 2</button>
+            <button onclick="setEditorDay(3)" data-day-edit-btn="3" class="day-edit-btn py-1.5 rounded-lg text-[11px] font-bold border">Day 3</button>
+            <button onclick="setEditorDay(4)" data-day-edit-btn="4" class="day-edit-btn py-1.5 rounded-lg text-[11px] font-bold border">Day 4</button>
+          </div>
+          <div id="rotation-editor-list" class="space-y-2"></div>
+          <button onclick="openSwapOrAddModal('rotation_add')" class="w-full py-2.5 rounded-xl text-xs font-bold text-zinc-200" style="background-color: var(--bg-elevated);">+ Add Exercise to This Day</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: HABITS & REMINDERS -->
+      <section id="tab-habits" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Daily Habits &amp; Alerts</h2>
+            <p class="text-xs text-zinc-400">Stretching, forearms, hydration &amp; .ics</p>
+          </div>
+          <button onclick="addCustomHabit()" class="text-xs font-extrabold px-3 py-1.5 rounded-xl accent-bg">+ Habit</button>
+        </div>
+
+        <div class="rounded-2xl border p-3 space-y-2" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <label class="text-[11px] font-bold text-zinc-400">New Habit Name</label>
+          <div class="flex gap-2">
+            <input id="new-habit-name" type="text" placeholder="e.g. Evening Wrist Stretch" class="flex-1 rounded-xl border px-3 py-2 text-xs text-white focus:outline-none" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+            <input id="new-habit-time" type="time" value="20:00" class="rounded-xl border px-2 py-2 text-xs text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+          </div>
+        </div>
+
+        <div id="habits-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 4: LIBRARY -->
+      <section id="tab-library" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Exercise Library</h2>
+            <p id="library-count-label" class="text-xs text-zinc-400">109 exercises</p>
+          </div>
+          <button onclick="openModal('custom-exercise-modal')" class="text-xs font-extrabold px-3 py-1.5 rounded-xl accent-bg">+ Custom</button>
+        </div>
+
+        <input id="lib-search" type="search" oninput="renderLibrary()" placeholder="Search 100+ exercises..." class="w-full rounded-xl border px-3.5 py-2.5 text-sm text-white focus:outline-none" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" />
+        <div id="lib-muscle-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <select id="lib-equipment-filter" onchange="renderLibrary()" class="w-full rounded-xl border px-3 py-2 text-xs font-semibold text-zinc-200" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <option value="All">All Equipment</option>
+          <option value="Barbell">Barbell</option>
+          <option value="Dumbbell">Dumbbell</option>
+          <option value="Cable">Cable</option>
+          <option value="Machine">Machine</option>
+          <option value="Bodyweight">Bodyweight</option>
+          <option value="Kettlebell">Kettlebell</option>
+        </select>
+        <div id="library-list" class="space-y-2"></div>
+      </section>
+
+      <!-- TAB 5: COACH & RESEARCH -->
+      <section id="tab-coach" class="hidden space-y-4">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Research &amp; Coach</h2>
+          <p class="text-xs text-zinc-400">Export context for chat or ask Gemini directly</p>
+        </div>
+
+        <div class="rounded-2xl border p-4 space-y-2.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider accent-text">Share Progress with Coach</h3>
+          <p class="text-xs text-zinc-400">Copies your current week, joint-cap overrides, habits, and recent lifts to paste into our chat.</p>
+          <button onclick="copyCoachSummary()" class="w-full py-2.5 rounded-xl text-xs font-extrabold accent-bg">Copy Progress Summary</button>
+        </div>
+
+        <div class="rounded-2xl border p-4 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-white">Optional Gemini API Q&amp;A</h3>
+            <span class="text-[10px] text-zinc-500">Stored locally</span>
+          </div>
+          <input id="gemini-api-key" type="password" onchange="saveCoachKey()" placeholder="Paste Gemini API key (optional)..." class="w-full rounded-xl border px-3 py-2 text-xs text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+          <textarea id="coach-prompt" rows="3" placeholder="Ask about tennis recovery, elbow tendinitis, or rep caps..." class="w-full rounded-xl border p-3 text-xs text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"></textarea>
+          <button onclick="askGeminiCoach()" id="coach-ask-btn" class="w-full py-2.5 rounded-xl text-xs font-bold text-zinc-100" style="background-color: var(--bg-elevated);">Ask Coach</button>
+          <div id="coach-response" class="hidden rounded-xl border p-3 text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: HISTORY, CSV & BACKUP -->
+      <section id="tab-history" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">History &amp; Data</h2>
+            <p id="history-count-label" class="text-xs text-zinc-400">0 workouts logged</p>
+          </div>
+          <button onclick="exportCSV()" class="px-3 py-1.5 rounded-xl accent-soft border text-xs font-extrabold">Export CSV</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl border p-3.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <p class="text-[11px] text-zinc-400 font-semibold">Workouts</p>
+            <p id="stat-total-workouts" class="text-2xl font-extrabold text-white mt-0.5">0</p>
+          </div>
+          <div class="rounded-2xl border p-3.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <p class="text-[11px] text-zinc-400 font-semibold">Total Volume</p>
+            <p id="stat-total-volume" class="text-2xl font-extrabold accent-text mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- JSON Backup / Restore & Apple Health -->
+        <div class="rounded-2xl border p-3.5 space-y-2.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-white">Update-Safe JSON Backup</span>
+            <span class="text-[10px] text-zinc-400">Schema v3</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportJSONBackup()" class="py-2 rounded-xl text-xs font-bold text-zinc-200" style="background-color: var(--bg-elevated);">Download JSON</button>
+            <label class="py-2 rounded-xl text-xs font-bold text-zinc-200 text-center cursor-pointer" style="background-color: var(--bg-elevated);">
+              Restore JSON
+              <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
+            </label>
+          </div>
+          <button onclick="copyLatestForAppleHealth()" class="w-full py-2 rounded-xl text-[11px] font-bold text-rose-300 border border-rose-500/30 bg-rose-500/10">Copy Latest for Apple Health Shortcut</button>
+        </div>
+
+        <div id="history-list" class="space-y-3"></div>
+
+        <div class="rounded-2xl border p-4 space-y-2" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <h3 class="text-sm font-extrabold text-white">Estimated 1RM (Epley)</h3>
+          <div id="stats-1rm-list" class="divide-y divide-zinc-800/80"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Rest Timer Bar (inside frame on desktop emulator) -->
+    <div id="rest-timer-bar" class="fixed-in-frame fixed bottom-[62px] left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-3" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+      <div class="rounded-2xl backdrop-blur-md border shadow-2xl overflow-hidden" style="background-color: color-mix(in srgb, var(--bg-surface) 95%, transparent); border-color: var(--border-subtle);">
+        <div class="h-1 w-full bg-zinc-800">
+          <div id="timer-progress-bar" class="h-full transition-all duration-300" style="width: 0%; background-color: var(--accent);"></div>
+        </div>
+        <div class="px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button onclick="toggleTimerSound()" id="timer-sound-btn" class="w-8 h-8 rounded-lg flex items-center justify-center accent-text" style="background-color: var(--bg-elevated);">♪</button>
+            <div>
+              <div id="timer-display" class="text-lg font-extrabold tabular-nums text-white leading-none">02:00</div>
+              <div id="timer-superset-hint" class="text-[9px] font-semibold uppercase tracking-wider text-zinc-400 mt-0.5">Rest Timer</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="addTimerSeconds(15)" class="h-8 px-2.5 rounded-lg text-zinc-200 text-xs font-bold" style="background-color: var(--bg-elevated);">+15s</button>
+            <button onclick="toggleTimerRunning()" id="timer-play-btn" class="h-8 px-3 rounded-lg text-xs font-extrabold accent-bg">Start</button>
+            <button onclick="resetTimer()" class="h-8 px-2.5 rounded-lg text-zinc-300 text-xs font-bold" style="background-color: var(--bg-elevated);">Reset</button>
+          </div>
+        </div>
+        <div class="px-3 pb-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button onclick="setTimerPreset(60)" data-preset="60" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">60s</button>
+          <button onclick="setTimerPreset(75)" data-preset="75" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">75s</button>
+          <button onclick="setTimerPreset(90)" data-preset="90" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">90s</button>
+          <button onclick="setTimerPreset(120)" data-preset="120" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">120s</button>
+          <button onclick="setTimerPreset(150)" data-preset="150" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">150s</button>
+          <button onclick="setTimerPreset(180)" data-preset="180" class="preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold">180s</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="fixed-in-frame fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 backdrop-blur-md border-t px-1 pt-1.5 pb-safe-nav shrink-0" style="background-color: color-mix(in srgb, var(--bg-canvas) 95%, transparent); border-color: var(--border-subtle);">
+      <div class="grid grid-cols-6 gap-0.5">
+        <button onclick="switchTab('workout')" data-tab="workout" class="nav-btn flex flex-col items-center py-1 rounded-xl accent-text"><span class="text-[10px] font-bold">Lift</span></button>
+        <button onclick="switchTab('periodization')" data-tab="periodization" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-400"><span class="text-[10px] font-bold">Blocks</span></button>
+        <button onclick="switchTab('habits')" data-tab="habits" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-400"><span class="text-[10px] font-bold">Habits</span></button>
+        <button onclick="switchTab('library')" data-tab="library" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-400"><span class="text-[10px] font-bold">Library</span></button>
+        <button onclick="switchTab('coach')" data-tab="coach" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-400"><span class="text-[10px] font-bold">Coach</span></button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center py-1 rounded-xl text-zinc-400"><span class="text-[10px] font-bold">Log</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[90vw]">
+    <div class="bg-zinc-900 border border-emerald-500/60 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl text-center"></div>
+  </div>
+
+  <!-- MODAL: Google Drive Sync -->
+  <div id="sync-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border p-5 space-y-4" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Google Drive &amp; Calendar Sync</h3>
+        <button onclick="closeModal('sync-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400">Paste your personal Google Apps Script Web App URL and matching Secret Token. Both are stored locally on your device.</p>
+      <div class="space-y-2.5">
+        <div>
+          <label for="drive-webhook-url" class="text-[11px] font-bold text-zinc-300 block mb-1">Google Apps Script Web App URL</label>
+          <input id="drive-webhook-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border px-3 py-2.5 text-xs text-white focus:outline-none" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+        </div>
+        <div>
+          <label for="drive-secret-token" class="text-[11px] font-bold text-zinc-300 block mb-1">Secret Token</label>
+          <input id="drive-secret-token" type="password" placeholder="Enter your private passphrase..." class="w-full rounded-xl border px-3 py-2.5 text-xs text-white focus:outline-none" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+        </div>
+      </div>
+      <div id="sync-warning-msg" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-300"></div>
+      <div class="flex gap-2">
+        <button onclick="saveDriveWebhook()" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold accent-bg">Save Settings</button>
+        <button onclick="syncToGoogleDrive(true)" class="px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-200" style="background-color: var(--bg-elevated);">Test Sync</button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-zinc-300">Apps Script Snippet</span>
+          <button onclick="copyAppsScript()" class="text-[11px] font-bold accent-text">Copy Code</button>
+        </div>
+        <pre class="rounded-xl p-3 text-[10px] text-zinc-300 overflow-x-auto border" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">const SECRET_TOKEN = 'YOUR_PRIVATE_PASSPHRASE';
+function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  if (!data.token || data.token !== SECRET_TOKEN) {
+    return ContentService.createTextOutput('Unauthorized');
+  }
+  // Handles action: 'backup' (Drive) & 'sync_habit' (Calendar)
+  return ContentService.createTextOutput('OK');
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Install -->
+  <div id="install-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl border p-5 space-y-4" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Install on iPhone</h3>
+        <button onclick="closeModal('install-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <ol class="space-y-2.5 text-xs text-zinc-200">
+        <li>1. Host this file at a consistent URL (e.g., GitHub Pages) and open in <strong>Safari</strong>.</li>
+        <li>2. Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</li>
+        <li>3. Keep the same URL across updates so schema migrations preserve your history.</li>
+      </ol>
+      <button onclick="closeModal('install-modal')" class="w-full py-3 rounded-2xl text-xs font-extrabold accent-bg">Got it</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Custom Exercise -->
+  <div id="custom-exercise-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl border p-5 space-y-4" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Add Custom Exercise</h3>
+        <button onclick="closeModal('custom-exercise-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <input id="cust-ex-name" type="text" placeholder="e.g. Landmine Press" class="w-full rounded-xl border px-3 py-2.5 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="cust-ex-muscle" class="rounded-xl border px-3 py-2.5 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+          <option>Chest</option><option>Back</option><option>Quads</option><option>Hamstrings</option>
+          <option>Glutes</option><option>Shoulders</option><option>Biceps</option><option>Triceps</option>
+          <option>Forearms</option><option>Calves</option><option>Abs/Core</option>
+        </select>
+        <select id="cust-ex-equip" class="rounded-xl border px-3 py-2.5 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+          <option>Barbell</option><option>Dumbbell</option><option>Cable</option><option>Machine</option><option>Bodyweight</option><option>Kettlebell</option>
+        </select>
+      </div>
+      <button onclick="saveCustomExercise()" class="w-full py-3 rounded-2xl text-xs font-extrabold accent-bg">Save to Library</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Picker -->
+  <div id="picker-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md max-h-[82vh] flex flex-col rounded-3xl border p-4 space-y-3" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between">
+        <h3 id="picker-modal-title" class="text-base font-extrabold text-white">Select Exercise</h3>
+        <button onclick="closeModal('picker-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <input id="picker-search" type="search" oninput="renderPickerList()" placeholder="Search 100+ exercises..." class="w-full rounded-xl border px-3 py-2.5 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+      <div id="picker-list" class="flex-1 overflow-y-auto space-y-1.5"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Mini-Rest -->
+  <div id="minirest-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl border p-5 space-y-4" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Intra-Set Mini-Rest</h3>
+          <p id="minirest-subtitle" class="text-xs text-zinc-400"></p>
+        </div>
+        <button onclick="closeModal('minirest-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Pauses</label>
+          <input id="mr-count" type="number" min="1" value="1" class="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Duration</label>
+          <input id="mr-duration" type="text" value="15s" class="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+        </div>
+      </div>
+      <input id="mr-notes" type="text" placeholder="Split reps, e.g. 14 + 6" class="w-full rounded-xl border px-3 py-2 text-sm text-white" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);" />
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="clearMiniRest()" class="py-2.5 rounded-xl text-xs font-bold text-red-400" style="background-color: var(--bg-elevated);">Clear</button>
+        <button onclick="saveMiniRest()" class="col-span-2 py-2.5 rounded-xl text-xs font-extrabold accent-bg">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: History Detail -->
+  <div id="history-detail-modal" class="modal fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md max-h-[82vh] overflow-y-auto rounded-3xl border p-5 space-y-4" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="detail-title" class="text-base font-extrabold text-white"></h3>
+          <p id="detail-meta" class="text-xs text-zinc-400"></p>
+        </div>
+        <button onclick="closeModal('history-detail-modal')" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 font-bold">✕</button>
+      </div>
+      <div id="detail-body" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm -->
+  <div id="confirm-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl border p-5 space-y-4 text-center" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+      <h3 id="confirm-title" class="text-base font-extrabold text-white"></h3>
+      <p id="confirm-message" class="text-xs text-zinc-400"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeModal('confirm-modal')" class="py-2.5 rounded-xl text-xs font-bold text-zinc-200" style="background-color: var(--bg-elevated);">No</button>
+        <button id="confirm-action-btn" class="py-2.5 rounded-xl text-xs font-extrabold bg-red-500 text-white">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCHEMA_VERSION = 3;
+    const STORAGE_KEY = 'ironlog_v3_pwa_state';
+    const LEGACY_KEYS = ['ironlog_v2_pwa_state', 'ironlog_pwa_state'];
+
+    const BASE_LIBRARY = [
+      { name: 'Barbell Bench Press', muscle: 'Chest', equipment: 'Barbell' },
+      { name: 'Incline Barbell Bench Press', muscle: 'Chest', equipment: 'Barbell' },
+      { name: 'Dumbbell Bench Press', muscle: 'Chest', equipment: 'Dumbbell' },
+      { name: 'Incline Dumbbell Press', muscle: 'Chest', equipment: 'Dumbbell' },
+      { name: 'Dumbbell Chest Fly', muscle: 'Chest', equipment: 'Dumbbell' },
+      { name: 'Cable Chest Fly', muscle: 'Chest', equipment: 'Cable' },
+      { name: 'Pec Deck Machine', muscle: 'Chest', equipment: 'Machine' },
+      { name: 'Chest Dips', muscle: 'Chest', equipment: 'Bodyweight' },
+      { name: 'Conventional Deadlift', muscle: 'Back', equipment: 'Barbell' },
+      { name: 'Barbell Bent-Over Row', muscle: 'Back', equipment: 'Barbell' },
+      { name: 'T-Bar Row', muscle: 'Back', equipment: 'Barbell' },
+      { name: 'One-Arm Dumbbell Row', muscle: 'Back', equipment: 'Dumbbell' },
+      { name: 'Lat Pulldown (Wide Grip)', muscle: 'Back', equipment: 'Cable' },
+      { name: 'Close-Grip Lat Pulldown', muscle: 'Back', equipment: 'Cable' },
+      { name: 'Seated Cable Row', muscle: 'Back', equipment: 'Cable' },
+      { name: 'Pull-Ups', muscle: 'Back', equipment: 'Bodyweight' },
+      { name: 'Barbell Back Squat', muscle: 'Quads', equipment: 'Barbell' },
+      { name: 'Barbell Front Squat', muscle: 'Quads', equipment: 'Barbell' },
+      { name: 'Bulgarian Split Squat', muscle: 'Quads', equipment: 'Dumbbell' },
+      { name: 'Leg Press', muscle: 'Quads', equipment: 'Machine' },
+      { name: 'Hack Squat', muscle: 'Quads', equipment: 'Machine' },
+      { name: 'Leg Extension', muscle: 'Quads', equipment: 'Machine' },
+      { name: 'Romanian Deadlift (Barbell)', muscle: 'Hamstrings', equipment: 'Barbell' },
+      { name: 'Dumbbell Romanian Deadlift', muscle: 'Hamstrings', equipment: 'Dumbbell' },
+      { name: 'Lying Leg Curl', muscle: 'Hamstrings', equipment: 'Machine' },
+      { name: 'Seated Leg Curl', muscle: 'Hamstrings', equipment: 'Machine' },
+      { name: 'Cable Pull-Through', muscle: 'Hamstrings', equipment: 'Cable' },
+      { name: 'Sumo Deadlift', muscle: 'Glutes', equipment: 'Barbell' },
+      { name: 'Barbell Hip Thrust', muscle: 'Glutes', equipment: 'Barbell' },
+      { name: 'Barbell Overhead Press', muscle: 'Shoulders', equipment: 'Barbell' },
+      { name: 'Dumbbell Shoulder Press', muscle: 'Shoulders', equipment: 'Dumbbell' },
+      { name: 'Arnold Press', muscle: 'Shoulders', equipment: 'Dumbbell' },
+      { name: 'Dumbbell Lateral Raise', muscle: 'Shoulders', equipment: 'Dumbbell' },
+      { name: 'Cable Lateral Raise', muscle: 'Shoulders', equipment: 'Cable' },
+      { name: 'Cable Face Pull', muscle: 'Shoulders', equipment: 'Cable' },
+      { name: 'Reverse Pec Deck', muscle: 'Shoulders', equipment: 'Machine' },
+      { name: 'Barbell Upright Row', muscle: 'Shoulders', equipment: 'Barbell' },
+      { name: 'Dumbbell Front Raise', muscle: 'Shoulders', equipment: 'Dumbbell' },
+      { name: 'Rear Delt Dumbbell Fly', muscle: 'Shoulders', equipment: 'Dumbbell' },
+      { name: 'Kettlebell Overhead Press', muscle: 'Shoulders', equipment: 'Kettlebell' },
+      { name: 'Barbell Bicep Curl', muscle: 'Biceps', equipment: 'Barbell' },
+      { name: 'EZ-Bar Curl', muscle: 'Biceps', equipment: 'Barbell' },
+      { name: 'EZ-Bar Preacher Curl', muscle: 'Biceps', equipment: 'Barbell' },
+      { name: 'Hammer Curl', muscle: 'Biceps', equipment: 'Dumbbell' },
+      { name: 'Incline Dumbbell Curl', muscle: 'Biceps', equipment: 'Dumbbell' },
+      { name: 'Cable Bicep Curl', muscle: 'Biceps', equipment: 'Cable' },
+      { name: 'Cable Rope Hammer Curl', muscle: 'Biceps', equipment: 'Cable' },
+      { name: 'Close-Grip Bench Press', muscle: 'Triceps', equipment: 'Barbell' },
+      { name: 'EZ-Bar Skull Crushers', muscle: 'Triceps', equipment: 'Barbell' },
+      { name: 'Overhead Dumbbell Extension', muscle: 'Triceps', equipment: 'Dumbbell' },
+      { name: 'Tricep Rope Pushdown', muscle: 'Triceps', equipment: 'Cable' },
+      { name: 'Overhead Cable Extension', muscle: 'Triceps', equipment: 'Cable' },
+      { name: 'Tricep Dips', muscle: 'Triceps', equipment: 'Bodyweight' },
+      { name: 'Farmer Carry', muscle: 'Forearms', equipment: 'Dumbbell' },
+      { name: 'Barbell Wrist Curl', muscle: 'Forearms', equipment: 'Barbell' },
+      { name: 'Standing Calf Raises', muscle: 'Calves', equipment: 'Machine' },
+      { name: 'Seated Calf Raises', muscle: 'Calves', equipment: 'Machine' },
+      { name: 'Hanging Leg Raises', muscle: 'Abs/Core', equipment: 'Bodyweight' },
+      { name: 'Cable Crunches', muscle: 'Abs/Core', equipment: 'Cable' },
+      { name: 'Ab Wheel Rollout', muscle: 'Abs/Core', equipment: 'Bodyweight' }
+    ];
+
+    const MUSCLE_GROUPS = ['All', 'Chest', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Calves', 'Abs/Core'];
+    const DAY_NAMES = {
+      1: 'Day 1: Chest / Back (Push / Pull)',
+      2: 'Day 2: Legs (Push / Pull)',
+      3: 'Day 3: Arms (Push / Pull)',
+      4: 'Day 4: Shoulders'
+    };
+    const GLOBAL_FINISHERS = ['Standing Calf Raises', 'Hanging Leg Raises', 'Cable Crunches'];
+
+    const DEFAULT_ROTATIONS = {
+      A: {
+        1: ['Barbell Bench Press', 'Barbell Bent-Over Row', 'Incline Dumbbell Press', 'Lat Pulldown (Wide Grip)'],
+        2: ['Barbell Back Squat', 'Romanian Deadlift (Barbell)', 'Leg Press', 'Lying Leg Curl'],
+        3: ['Close-Grip Bench Press', 'Barbell Bicep Curl', 'Tricep Rope Pushdown', 'Hammer Curl'],
+        4: ['Barbell Overhead Press', 'Dumbbell Lateral Raise', 'Cable Face Pull', 'Arnold Press']
+      },
+      B: {
+        1: ['Dumbbell Bench Press', 'One-Arm Dumbbell Row', 'Cable Chest Fly', 'Seated Cable Row'],
+        2: ['Barbell Front Squat', 'Dumbbell Romanian Deadlift', 'Hack Squat', 'Seated Leg Curl'],
+        3: ['EZ-Bar Skull Crushers', 'EZ-Bar Preacher Curl', 'Overhead Cable Extension', 'Incline Dumbbell Curl'],
+        4: ['Arnold Press', 'Cable Lateral Raise', 'Reverse Pec Deck', 'Barbell Upright Row']
+      },
+      C: {
+        1: ['Incline Barbell Bench Press', 'T-Bar Row', 'Pec Deck Machine', 'Close-Grip Lat Pulldown'],
+        2: ['Bulgarian Split Squat', 'Sumo Deadlift', 'Leg Extension', 'Cable Pull-Through'],
+        3: ['Tricep Dips', 'EZ-Bar Curl', 'Overhead Dumbbell Extension', 'Cable Rope Hammer Curl'],
+        4: ['Dumbbell Shoulder Press', 'Dumbbell Front Raise', 'Rear Delt Dumbbell Fly', 'Kettlebell Overhead Press']
+      }
+    };
+
+    const DEFAULT_HABITS = [
+      { id: 'h_stretch', name: 'Evening Mobility & Stretching', time: '20:30', streak: 0, doneDates: [] },
+      { id: 'h_forearm', name: 'Forearm / Grip Conditioning', time: '17:00', streak: 0, doneDates: [] },
+      { id: 'h_water', name: 'Hydration Goal (100oz)', time: '19:00', streak: 0, doneDates: [] }
+    ];
+
+    let state = {
+      schemaVersion: SCHEMA_VERSION,
+      theme: 'zinc',
+      emulatorFrame: true,
+      unit: 'lbs',
+      currentWeek: 1,
+      currentDay: 1,
+      injuryCaps: {
+        Biceps: { enabled: true, capRange: '8–12' },
+        Triceps: { enabled: true, capRange: '8–12' },
+        Shoulders: { enabled: true, capRange: '12–15' }
+      },
+      rotations: JSON.parse(JSON.stringify(DEFAULT_ROTATIONS)),
+      customExercises: [],
+      habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)),
+      driveWebhookUrl: '',
+      secretToken: '',
+      geminiApiKey: '',
+      history: [],
+      activeWorkout: null,
+      timer: { preset: 120, remaining: 120, running: false, sound: true }
+    };
+
+    let selectedMuscleChip = 'All';
+    let editorRotation = 'A';
+    let editorDay = 1;
+    let pickerContext = null;
+    let miniRestContext = null;
+    let workoutDurationInterval = null;
+    let restTimerInterval = null;
+    let audioCtx = null;
+
+    function getMuscleForExercise(name) {
+      const found = [...BASE_LIBRARY, ...state.customExercises].find(e => e.name.toLowerCase() === name.toLowerCase());
+      return found ? found.muscle : 'General';
+    }
+
+    function getRotationForWeek(week) {
+      const mod = (week - 1) % 3;
+      return mod === 0 ? 'A' : mod === 1 ? 'B' : 'C';
+    }
+
+    function getBlockForWeek(week) {
+      if (week <= 3) return { name: 'Hypertrophy I', label: 'Weeks 1–3: Hypertrophy I', restSec: 120, desc: 'Warmup Pyramid → 3×8–12 → Cooldown Pyramid • 120s', warmup: ['12–15', '8–10'], working: ['8–12', '8–12', '8–12'], cooldown: ['10–12', '15'] };
+      if (week <= 6) return { name: 'High-Rep Endurance', label: 'Weeks 4–6: High-Rep Endurance', restSec: 75, desc: 'Light Warmup → 5×20 → Light Cooldown • 75s', warmup: ['15'], working: ['20', '20', '20', '20', '20'], cooldown: ['20'] };
+      if (week <= 9) return { name: 'Hypertrophy II', label: 'Weeks 7–9: Hypertrophy II', restSec: 120, desc: 'Warmup Pyramid → 3×8–12 → Cooldown Pyramid • 120s', warmup: ['12–15', '8–10'], working: ['8–12', '8–12', '8–12'], cooldown: ['10–12', '15'] };
+      return { name: 'Strength Peaking', label: 'Weeks 10–12: Strength Peaking', restSec: 150, desc: 'Long Warmup → 3×1–3 (joint caps active) → Long Cooldown • 150s', warmup: ['10', '6', '3'], working: ['1–3', '1–3', '1–3'], cooldown: ['5', '8', '12'] };
+    }
+
+    function migrateData(rawObj) {
+      const base = JSON.parse(JSON.stringify(state));
+      const merged = {
+        ...base,
+        ...rawObj,
+        injuryCaps: { ...base.injuryCaps, ...(rawObj.injuryCaps || {}) },
+        rotations: { ...base.rotations, ...(rawObj.rotations || {}) },
+        habits: Array.isArray(rawObj.habits) && rawObj.habits.length ? rawObj.habits : base.habits,
+        history: Array.isArray(rawObj.history) ? rawObj.history : [],
+        customExercises: Array.isArray(rawObj.customExercises) ? rawObj.customExercises : [],
+        schemaVersion: SCHEMA_VERSION
+      };
+      return merged;
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const k of LEGACY_KEYS) {
+            const old = localStorage.getItem(k);
+            if (old) { raw = old; break; }
+          }
+        }
+        if (raw) state = migrateData(JSON.parse(raw));
+        state.timer.remaining = state.timer.preset || 120;
+        state.timer.running = false;
+      } catch (e) { console.error(e); }
+    }
+
+    function saveState() {
+      try {
+        state.schemaVersion = SCHEMA_VERSION;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...state,
+          timer: { preset: state.timer.preset, sound: state.timer.sound }
+        }));
+      } catch (e) { console.error(e); }
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      saveState();
+      showToast(`Theme: ${theme}`);
+    }
+
+    function toggleEmulatorFrame() {
+      state.emulatorFrame = !state.emulatorFrame;
+      document.body.classList.toggle('emulator-on', state.emulatorFrame);
+      document.getElementById('emu-toggle-btn').textContent = `Frame: ${state.emulatorFrame ? 'ON' : 'OFF'}`;
+      saveState();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.firstElementChild.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('opacity-0'), 2300);
+    }
+
+    function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-action-btn').onclick = () => { closeModal('confirm-modal'); onConfirm(); };
+      openModal('confirm-modal');
+    }
+
+    function formatTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+    function formatNum(n) { return Math.round(n || 0).toLocaleString(); }
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(msg || 'Copied!');
+    }
+
+    function updateHeaderSubtitle() {
+      const rot = getRotationForWeek(state.currentWeek);
+      const block = getBlockForWeek(state.currentWeek);
+      document.getElementById('header-subtitle').textContent = `Wk ${state.currentWeek} • Rot ${rot} • ${block.name}`;
+    }
+
+    function switchTab(tab) {
+      ['workout', 'periodization', 'habits', 'library', 'coach', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('accent-text', active);
+        btn.classList.toggle('text-zinc-400', !active);
+      });
+      if (tab === 'workout') renderWorkoutTab();
+      if (tab === 'periodization') renderPeriodizationTab();
+      if (tab === 'habits') renderHabitsTab();
+      if (tab === 'library') renderLibrary();
+      if (tab === 'coach') document.getElementById('gemini-api-key').value = state.geminiApiKey || '';
+      if (tab === 'history') renderHistoryTab();
+    }
+
+    function toggleUnit() {
+      state.unit = state.unit === 'lbs' ? 'kg' : 'lbs';
+      document.getElementById('unit-toggle-btn').textContent = state.unit.toUpperCase();
+      saveState();
+      renderWorkoutTab();
+      renderHistoryTab();
+    }
+
+    // WORKOUT ENGINE
+    function selectDayAndRender(day) { state.currentDay = day; saveState(); renderWorkoutTab(); }
+    function selectWeek(wk) {
+      state.currentWeek = wk;
+      const b = getBlockForWeek(wk);
+      state.timer.preset = b.restSec;
+      if (!state.timer.running) state.timer.remaining = b.restSec;
+      saveState();
+      updateHeaderSubtitle();
+      renderTimerUI();
+      renderPeriodizationTab();
+      renderWorkoutTab();
+    }
+
+    function advanceNextSession() {
+      if (state.currentDay < 4) state.currentDay++;
+      else { state.currentDay = 1; state.currentWeek = state.currentWeek < 12 ? state.currentWeek + 1 : 1; }
+      saveState();
+      renderPeriodizationTab();
+      renderWorkoutTab();
+    }
+
+    function getEffectiveWorkingTarget(exName, week, block) {
+      const muscle = getMuscleForExercise(exName);
+      const cap = state.injuryCaps[muscle];
+      if (week >= 10 && cap && cap.enabled) {
+        return { target: cap.capRange, capped: true, capLabel: `Joint Cap (${muscle}: ${cap.capRange})` };
+      }
+      return { target: block.working[0], capped: false, capLabel: '' };
+    }
+
+    function renderWorkoutTab() {
+      updateHeaderSubtitle();
+      const launch = document.getElementById('workout-launch-view');
+      const active = document.getElementById('active-workout-view');
+      if (state.activeWorkout) { launch.classList.add('hidden'); active.classList.remove('hidden'); renderActiveWorkout(); return; }
+      launch.classList.remove('hidden'); active.classList.add('hidden');
+
+      const rot = getRotationForWeek(state.currentWeek);
+      const block = getBlockForWeek(state.currentWeek);
+      document.getElementById('banner-block-badge').textContent = block.name;
+      document.getElementById('banner-week-title').textContent = `Week ${state.currentWeek} — Rotation ${rot}`;
+      document.getElementById('banner-block-desc').textContent = block.desc;
+
+      document.querySelectorAll('.day-pill').forEach(btn => {
+        const sel = Number(btn.dataset.dayPill) === state.currentDay;
+        btn.className = sel ? 'day-pill py-2 rounded-xl text-xs font-extrabold border accent-soft' : 'day-pill py-2 rounded-xl text-xs font-bold border border-zinc-800 text-zinc-400';
+      });
+
+      const list = state.rotations[rot][state.currentDay] || [];
+      document.getElementById('day-preview-card').innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-white text-sm">${DAY_NAMES[state.currentDay]}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">${list.length} main lifts + finishers</p>
+          </div>
+          <button onclick="startPeriodizedWorkout()" class="px-4 py-2 rounded-xl text-xs font-extrabold accent-bg">Start</button>
+        </div>
+        <ul class="space-y-1 pt-1">
+          ${list.map((name, i) => {
+            const eff = getEffectiveWorkingTarget(name, state.currentWeek, block);
+            return `<li class="text-xs text-zinc-200 flex items-center justify-between gap-2"><span>${i + 1}. ${name}</span>${eff.capped ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">${eff.capLabel}</span>` : ''}</li>`;
+          }).join('')}
+        </ul>
+      `;
+    }
+
+    function buildSetsForBlock(block, eff, isFinisher) {
+      if (isFinisher) return [0, 1, 2].map(() => ({ type: 'Working', target: '12–15', weight: '', reps: '', completed: false, miniRest: null }));
+      const sets = [];
+      block.warmup.forEach(t => sets.push({ type: 'Warmup', target: t, weight: '', reps: '', completed: false, miniRest: null }));
+      block.working.forEach(t => sets.push({ type: 'Working', target: eff.capped ? eff.target : t, weight: '', reps: '', completed: false, miniRest: null }));
+      block.cooldown.forEach(t => sets.push({ type: 'Cooldown', target: t, weight: '', reps: '', completed: false, miniRest: null }));
+      return sets;
+    }
+
+    function startPeriodizedWorkout() {
+      const rot = getRotationForWeek(state.currentWeek);
+      const block = getBlockForWeek(state.currentWeek);
+      const mainList = state.rotations[rot][state.currentDay] || [];
+
+      const exercises = [
+        ...mainList.map(name => {
+          const eff = getEffectiveWorkingTarget(name, state.currentWeek, block);
+          return { name, isFinisher: false, capNote: eff.capped ? eff.capLabel : '', superset: null, sets: buildSetsForBlock(block, eff, false) };
+        }),
+        ...GLOBAL_FINISHERS.map(name => ({ name, isFinisher: true, capNote: '', superset: null, sets: buildSetsForBlock(block, { capped: false }, true) }))
+      ];
+
+      state.activeWorkout = {
+        week: state.currentWeek, rotation: rot, day: state.currentDay,
+        dayName: DAY_NAMES[state.currentDay], blockName: block.label, restSec: block.restSec,
+        startTime: Date.now(),
+        warmup: { stairmaster: false, pullups: [false, false, false, false], negPushups: [false, false, false, false], stretches: false },
+        exercises
+      };
+      state.timer.preset = block.restSec;
+      state.timer.remaining = block.restSec;
+      saveState();
+      renderTimerUI();
+      renderWorkoutTab();
+      startWorkoutClock();
+    }
+
+    function startWorkoutClock() {
+      if (workoutDurationInterval) clearInterval(workoutDurationInterval);
+      const tick = () => {
+        if (!state.activeWorkout) return;
+        const el = document.getElementById('workout-duration');
+        if (el) el.textContent = formatTime(Math.floor((Date.now() - state.activeWorkout.startTime) / 1000));
+      };
+      tick();
+      workoutDurationInterval = setInterval(tick, 1000);
+    }
+
+    function calcActiveVolume() {
+      if (!state.activeWorkout) return 0;
+      let total = 0;
+      for (const ex of state.activeWorkout.exercises) {
+        for (const s of ex.sets) if (s.completed && s.weight > 0 && s.reps > 0) total += s.weight * s.reps;
+        if (ex.superset) for (const s of ex.superset.sets) if (s.completed && s.weight > 0 && s.reps > 0) total += s.weight * s.reps;
+      }
+      return total;
+    }
+
+    function renderActiveWorkout() {
+      const w = state.activeWorkout;
+      document.getElementById('active-workout-name').textContent = w.dayName;
+      document.getElementById('active-workout-meta').textContent = `Wk ${w.week} • Rot ${w.rotation} • ${w.blockName}`;
+      document.getElementById('workout-volume').textContent = `${formatNum(calcActiveVolume())} ${state.unit}`;
+
+      const wu = w.warmup;
+      document.getElementById('global-warmup-card').innerHTML = `
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Global Warm-Up</div>
+        <div class="flex items-center justify-between text-xs"><span>509 StairMaster Steps</span><button onclick="w.warmup.stairmaster=!w.warmup.stairmaster;saveState();renderActiveWorkout()" class="px-2.5 py-1 rounded-lg font-bold ${wu.stairmaster ? 'accent-bg' : 'bg-zinc-800 text-zinc-300'}">${wu.stairmaster ? 'Done ✓' : 'Mark'}</button></div>
+        <div class="flex items-center justify-between text-xs"><span>4×5 Pull-ups</span><div class="flex gap-1">${wu.pullups.map((d, i) => `<button onclick="w.warmup.pullups[${i}]=!w.warmup.pullups[${i}];saveState();renderActiveWorkout()" class="w-6 h-6 rounded text-[10px] font-extrabold ${d ? 'accent-bg' : 'bg-zinc-800 text-zinc-400'}">${i + 1}</button>`).join('')}</div></div>
+        <div class="flex items-center justify-between text-xs"><span>4×10 Negative Push-ups</span><div class="flex gap-1">${wu.negPushups.map((d, i) => `<button onclick="w.warmup.negPushups[${i}]=!w.warmup.negPushups[${i}];saveState();renderActiveWorkout()" class="w-6 h-6 rounded text-[10px] font-extrabold ${d ? 'accent-bg' : 'bg-zinc-800 text-zinc-400'}">${i + 1}</button>`).join('')}</div></div>
+        <div class="flex items-center justify-between text-xs"><span>Stretches in between</span><button onclick="w.warmup.stretches=!w.warmup.stretches;saveState();renderActiveWorkout()" class="px-2.5 py-1 rounded-lg font-bold ${wu.stretches ? 'accent-bg' : 'bg-zinc-800 text-zinc-300'}">${wu.stretches ? 'Done ✓' : 'Mark'}</button></div>
+      `;
+
+      document.getElementById('active-exercises-list').innerHTML = w.exercises.map((ex, exIdx) => `
+        <div class="rounded-2xl border p-3.5 space-y-2.5" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${ex.superset ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">A1</span>` : ''}
+                ${ex.capNote ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">${ex.capNote}</span>` : ''}
+              </div>
+              <h3 class="font-bold text-white text-sm mt-0.5">${ex.name}</h3>
+            </div>
+            <div class="flex gap-1">
+              <button onclick="openSwapOrAddModal('superset_add', ${exIdx})" class="text-[10px] font-bold text-purple-300 bg-purple-500/15 px-2 py-1 rounded-lg">+Superset</button>
+              <button onclick="w.exercises.splice(${exIdx},1);saveState();renderActiveWorkout()" class="text-[10px] text-zinc-500 px-1">✕</button>
+            </div>
+          </div>
+
+          ${ex.sets.map((s, sIdx) => `
+            <div class="grid grid-cols-12 gap-1 items-center rounded-lg p-1 ${s.completed ? 'bg-emerald-500/10' : ''}">
+              <span class="col-span-3 text-[10px] font-bold text-zinc-400 truncate">${s.type[0]} • ${s.target}</span>
+              <input type="number" inputmode="decimal" value="${s.weight}" placeholder="${state.unit}" oninput="updateSet(${exIdx},${sIdx},'weight',this.value)" class="col-span-3 h-8 rounded bg-zinc-950 border border-zinc-800 text-center text-xs font-bold text-white" />
+              <input type="number" inputmode="numeric" value="${s.reps}" placeholder="reps" oninput="updateSet(${exIdx},${sIdx},'reps',this.value)" class="col-span-2 h-8 rounded bg-zinc-950 border border-zinc-800 text-center text-xs font-bold text-white" />
+              <button onclick="openMiniRest(${exIdx},${sIdx})" class="col-span-2 h-8 rounded text-[10px] font-bold ${s.miniRest ? 'bg-amber-500/20 text-amber-300' : 'bg-zinc-800 text-zinc-400'}">${s.miniRest ? '⏸' + s.miniRest.count : '+R'}</button>
+              <button onclick="toggleSetDone(${exIdx},${sIdx})" class="col-span-2 h-8 rounded text-xs font-extrabold ${s.completed ? 'accent-bg' : 'bg-zinc-800 text-zinc-400'}">✓</button>
+            </div>
+          `).join('')}
+
+          ${ex.superset ? `
+            <div class="rounded-xl border border-purple-500/40 bg-purple-500/5 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-purple-300">A2 Superset: ${ex.superset.name}</span>
+                <button onclick="w.exercises[${exIdx}].superset=null;saveState();renderActiveWorkout()" class="text-[10px] text-zinc-400">Remove</button>
+              </div>
+              ${ex.superset.sets.map((s, sIdx) => `
+                <div class="grid grid-cols-12 gap-1 items-center">
+                  <span class="col-span-3 text-[10px] text-purple-200">A2 • ${s.target}</span>
+                  <input type="number" inputmode="decimal" value="${s.weight}" placeholder="${state.unit}" oninput="updateSSSet(${exIdx},${sIdx},'weight',this.value)" class="col-span-3 h-8 rounded bg-zinc-950 border border-zinc-800 text-center text-xs font-bold text-white" />
+                  <input type="number" inputmode="numeric" value="${s.reps}" placeholder="reps" oninput="updateSSSet(${exIdx},${sIdx},'reps',this.value)" class="col-span-3 h-8 rounded bg-zinc-950 border border-zinc-800 text-center text-xs font-bold text-white" />
+                  <button onclick="toggleSSDone(${exIdx},${sIdx})" class="col-span-3 h-8 rounded text-xs font-extrabold ${s.completed ? 'accent-bg' : 'bg-zinc-800 text-zinc-400'}">✓</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function updateSet(exIdx, sIdx, k, v) { state.activeWorkout.exercises[exIdx].sets[sIdx][k] = v === '' ? '' : Number(v); saveState(); }
+    function updateSSSet(exIdx, sIdx, k, v) { state.activeWorkout.exercises[exIdx].superset.sets[sIdx][k] = v === '' ? '' : Number(v); saveState(); }
+
+    function toggleSetDone(exIdx, sIdx) {
+      const ex = state.activeWorkout.exercises[exIdx];
+      const s = ex.sets[sIdx];
+      s.completed = !s.completed;
+      saveState();
+      renderActiveWorkout();
+      if (s.completed) {
+        if (ex.superset) {
+          document.getElementById('timer-superset-hint').textContent = 'Hold rest until A2 finishes';
+          showToast('A1 done — complete A2 superset before resting!');
+        } else {
+          document.getElementById('timer-superset-hint').textContent = 'Rest Timer';
+          startRestTimer(state.timer.preset);
+        }
+      }
+    }
+
+    function toggleSSDone(exIdx, sIdx) {
+      const ex = state.activeWorkout.exercises[exIdx];
+      const s = ex.superset.sets[sIdx];
+      s.completed = !s.completed;
+      saveState();
+      renderActiveWorkout();
+      if (s.completed) {
+        document.getElementById('timer-superset-hint').textContent = 'Rest Timer';
+        startRestTimer(state.timer.preset);
+      }
+    }
+
+    function openMiniRest(exIdx, sIdx) {
+      miniRestContext = { exIdx, sIdx };
+      const s = state.activeWorkout.exercises[exIdx].sets[sIdx];
+      document.getElementById('minirest-subtitle').textContent = `Set ${sIdx + 1}`;
+      document.getElementById('mr-count').value = s.miniRest ? s.miniRest.count : 1;
+      document.getElementById('mr-duration').value = s.miniRest ? s.miniRest.duration : '15s';
+      document.getElementById('mr-notes').value = s.miniRest ? s.miniRest.notes : '';
+      openModal('minirest-modal');
+    }
+    function saveMiniRest() {
+      const { exIdx, sIdx } = miniRestContext;
+      state.activeWorkout.exercises[exIdx].sets[sIdx].miniRest = {
+        count: Number(document.getElementById('mr-count').value) || 1,
+        duration: document.getElementById('mr-duration').value.trim(),
+        notes: document.getElementById('mr-notes').value.trim()
+      };
+      saveState(); closeModal('minirest-modal'); renderActiveWorkout();
+    }
+    function clearMiniRest() {
+      const { exIdx, sIdx } = miniRestContext;
+      state.activeWorkout.exercises[exIdx].sets[sIdx].miniRest = null;
+      saveState(); closeModal('minirest-modal'); renderActiveWorkout();
+    }
+
+    function confirmCancelWorkout() {
+      showConfirm('Cancel Workout?', 'Discard active session?', () => { state.activeWorkout = null; saveState(); renderWorkoutTab(); });
+    }
+
+    function finishWorkout() {
+      const w = state.activeWorkout;
+      if (!w) return;
+      const record = {
+        id: 'w_' + Date.now(), date: new Date().toISOString(),
+        durationSec: Math.floor((Date.now() - w.startTime) / 1000),
+        volume: calcActiveVolume(), unit: state.unit,
+        week: w.week, rotation: w.rotation, day: w.day, dayName: w.dayName,
+        blockName: w.blockName, restSec: w.restSec, exercises: w.exercises
+      };
+      state.history.unshift(record);
+      state.activeWorkout = null;
+      if (state.currentDay < 4) state.currentDay++;
+      else { state.currentDay = 1; state.currentWeek = state.currentWeek < 12 ? state.currentWeek + 1 : 1; }
+      saveState();
+      syncToGoogleDrive(false);
+      switchTab('history');
+      showToast('Workout saved!');
+    }
+
+    // PERIODIZATION & CAPS
+    function renderPeriodizationTab() {
+      document.getElementById('period-active-summary').textContent = `Wk ${state.currentWeek} • Rot ${getRotationForWeek(state.currentWeek)}`;
+      document.getElementById('weeks-grid').innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const wk = i + 1;
+        return `<button onclick="selectWeek(${wk})" class="py-2 rounded-xl border text-xs font-extrabold ${wk === state.currentWeek ? 'accent-soft' : 'border-zinc-800 text-zinc-300'}">${wk}</button>`;
+      }).join('');
+
+      document.getElementById('injury-caps-list').innerHTML = ['Biceps', 'Triceps', 'Shoulders'].map(m => {
+        const cfg = state.injuryCaps[m];
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 border" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+            <div>
+              <span class="text-xs font-bold text-white">${m}</span>
+              <span class="text-[10px] text-zinc-400 ml-1.5">Cap: ${cfg.capRange}</span>
+            </div>
+            <button onclick="toggleInjuryCap('${m}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${cfg.enabled ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-zinc-800 text-zinc-400'}">${cfg.enabled ? 'PROTECTED' : 'OFF'}</button>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.rot-edit-btn').forEach(b => b.className = `rot-edit-btn py-2 rounded-xl text-xs font-extrabold border ${b.dataset.rotBtn === editorRotation ? 'accent-soft' : 'border-zinc-800 text-zinc-400'}`);
+      document.querySelectorAll('.day-edit-btn').forEach(b => b.className = `day-edit-btn py-1.5 rounded-lg text-[11px] font-bold border ${Number(b.dataset.dayEditBtn) === editorDay ? 'accent-soft' : 'border-zinc-800 text-zinc-400'}`);
+
+      const list = state.rotations[editorRotation][editorDay] || [];
+      document.getElementById('rotation-editor-list').innerHTML = list.map((name, idx) => `
+        <div class="flex items-center justify-between rounded-xl px-3 py-2 border" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+          <span class="text-xs text-zinc-200 truncate">${idx + 1}. ${name}</span>
+          <div class="flex gap-1">
+            <button onclick="openSwapOrAddModal('rotation_swap',${idx})" class="text-[10px] font-bold accent-text px-2 py-0.5 rounded bg-zinc-900">Swap</button>
+            <button onclick="state.rotations[editorRotation][editorDay].splice(${idx},1);saveState();renderPeriodizationTab()" class="text-[10px] text-zinc-500 px-1">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleInjuryCap(m) { state.injuryCaps[m].enabled = !state.injuryCaps[m].enabled; saveState(); renderPeriodizationTab(); renderWorkoutTab(); }
+    function setEditorRotation(r) { editorRotation = r; renderPeriodizationTab(); }
+    function setEditorDay(d) { editorDay = d; renderPeriodizationTab(); }
+
+    // HABITS & .ICS
+    function todayKey() { return new Date().toISOString().split('T')[0]; }
+    function renderHabitsTab() {
+      const today = todayKey();
+      document.getElementById('habits-list').innerHTML = state.habits.map((h, i) => {
+        const done = (h.doneDates || []).includes(today);
+        return `
+          <div class="rounded-2xl border p-3.5 flex items-center justify-between gap-2" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div>
+              <p class="text-xs font-bold text-white">${h.name}</p>
+              <p class="text-[10px] text-zinc-400">Daily @ ${h.time} • Streak: <span class="accent-text font-bold">${h.streak || 0}d</span></p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="syncHabitToCalendar(${i})" class="px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-sky-300 border border-sky-500/30 bg-sky-500/10">Sync Cal</button>
+              <button onclick="downloadHabitICS(${i})" class="px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-zinc-200" style="background-color: var(--bg-elevated);">.ics</button>
+              <button onclick="toggleHabitDone(${i})" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${done ? 'accent-bg' : 'bg-zinc-800 text-zinc-300'}">${done ? 'Done ✓' : 'Check'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    async function syncHabitToCalendar(i) {
+      const h = state.habits[i];
+      const url = (document.getElementById('drive-webhook-url')?.value || state.driveWebhookUrl || '').trim();
+      const token = (document.getElementById('drive-secret-token')?.value || state.secretToken || '').trim();
+      if (!url) { showToast('Add your Web App URL in Sync settings'); openModal('sync-modal'); return; }
+      if (!token) { showSyncWarning('Please enter your Secret Token before syncing to Google Calendar.'); openModal('sync-modal'); return; }
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sync_habit',
+            token: token,
+            habit: { title: h.name, time: h.time, notes: 'Synced from IronLog v3 Habits' }
+          })
+        });
+        showToast(`Sent "${h.name}" to Google Calendar!`);
+      } catch (e) {
+        showToast('Calendar sync failed');
+      }
+    }
+    function showSyncWarning(msg) {
+      const el = document.getElementById('sync-warning-msg');
+      if (!el) return;
+      if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+      else { el.textContent = ''; el.classList.add('hidden'); }
+    }
+
+    function saveDriveWebhook() {
+      state.driveWebhookUrl = document.getElementById('drive-webhook-url').value.trim();
+      state.secretToken = document.getElementById('drive-secret-token').value.trim();
+      saveState();
+      if (!state.secretToken) {
+        showSyncWarning('Warning: Enter a Secret Token to authenticate Drive & Calendar sync.');
+      } else {
+        showSyncWarning('');
+        showToast('Sync URL & Secret Token saved');
+      }
+    }
+
+    function copyAppsScript() {
+      copyText(`const SECRET_TOKEN = 'CHANGE_THIS_TO_A_LONG_RANDOM_PASSPHRASE';\nfunction doPost(e) {\n  var data = JSON.parse(e.postData.contents);\n  if (!data.token || data.token !== SECRET_TOKEN) {\n    return ContentService.createTextOutput('Unauthorized');\n  }\n  if (data.action === 'backup' && data.payload) {\n    var folder = DriveApp.getRootFolder();\n    var name = 'ironlog-backup.json';\n    var files = folder.getFilesByName(name);\n    if (files.hasNext()) { files.next().setContent(JSON.stringify(data.payload, null, 2)); }\n    else { folder.createFile(name, JSON.stringify(data.payload, null, 2)); }\n    return ContentService.createTextOutput('OK');\n  }\n  if (data.action === 'sync_habit' && data.habit) {\n    var calName = 'IronLog Habits';\n    var cals = CalendarApp.getCalendarsByName(calName);\n    var cal = cals.length ? cals[0] : CalendarApp.createCalendar(calName);\n    var parts = (data.habit.time || '20:00').split(':');\n    var start = new Date(); start.setHours(Number(parts[0]), Number(parts[1]), 0, 0);\n    var end = new Date(start.getTime() + 15 * 60000);\n    var ev = cal.createEventSeries(data.habit.title, start, end, CalendarApp.newRecurrence().addDailyRule(), { description: data.habit.notes || '' });\n    ev.addPopupReminder(0);\n    return ContentService.createTextOutput('OK');\n  }\n  return ContentService.createTextOutput('Unknown action');\n}`, 'Secured Apps Script copied!');
+    }
+
+    async function syncToGoogleDrive(manual) {
+      const url = (document.getElementById('drive-webhook-url')?.value || state.driveWebhookUrl || '').trim();
+      const token = (document.getElementById('drive-secret-token')?.value || state.secretToken || '').trim();
+      if (!url) { if (manual) showToast('Paste a Drive webhook URL first'); return; }
+      if (!token) {
+        showSyncWarning('Please enter your Secret Token before syncing to Google Drive.');
+        if (manual) showToast('Secret Token required to sync');
+        return;
+      }
+      showSyncWarning('');
+      const pill = document.getElementById('sync-status-pill');
+      if (pill) pill.textContent = 'Drive: Syncing...';
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'backup',
+            token: token,
+            payload: { exportedAt: new Date().toISOString(), schemaVersion: SCHEMA_VERSION, history: state.history, habits: state.habits, rotations: state.rotations }
+          })
+        });
+        if (pill) pill.textContent = `Drive: Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        if (manual) showToast('Synced to Google Drive!');
+      } catch (e) {
+        if (pill) pill.textContent = 'Drive: Error';
+        if (manual) showToast('Drive sync failed');
+      }
+    }
+
+    // REST TIMER
+    function playBeep() {
+      if (!state.timer.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => osc.stop(), 180);
+      } catch (e) {}
+    }
+
+    function renderTimerUI() {
+      const display = document.getElementById('timer-display');
+      const playBtn = document.getElementById('timer-play-btn');
+      const soundBtn = document.getElementById('timer-sound-btn');
+      const progress = document.getElementById('timer-progress-bar');
+      if (display) display.textContent = formatTime(Math.max(0, state.timer.remaining || 0));
+      if (playBtn) playBtn.textContent = state.timer.running ? 'Pause' : 'Start';
+      if (soundBtn) soundBtn.style.opacity = state.timer.sound ? '1' : '0.4';
+      if (progress) {
+        const pct = state.timer.preset > 0 ? Math.max(0, Math.min(100, ((state.timer.preset - state.timer.remaining) / state.timer.preset) * 100)) : 0;
+        progress.style.width = `${pct}%`;
+      }
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = Number(btn.dataset.preset) === Number(state.timer.preset);
+        btn.className = `preset-btn flex-1 py-1 rounded-lg text-[10px] font-bold ${active ? 'accent-soft border' : 'bg-zinc-800/80 text-zinc-400'}`;
+      });
+    }
+
+    function startRestTimer(sec) {
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      if (typeof sec === 'number') {
+        state.timer.preset = sec;
+        state.timer.remaining = sec;
+      }
+      state.timer.running = true;
+      renderTimerUI();
+      restTimerInterval = setInterval(() => {
+        if (!state.timer.running) return;
+        if (state.timer.remaining > 0) {
+          state.timer.remaining--;
+          renderTimerUI();
+        } else {
+          state.timer.running = false;
+          clearInterval(restTimerInterval);
+          playBeep();
+          showToast('Rest complete — next set!');
+          renderTimerUI();
+        }
+      }, 1000);
+    }
+
+    function toggleTimerRunning() {
+      if (state.timer.running) {
+        state.timer.running = false;
+        if (restTimerInterval) clearInterval(restTimerInterval);
+        renderTimerUI();
+      } else {
+        if (state.timer.remaining <= 0) state.timer.remaining = state.timer.preset;
+        startRestTimer();
+      }
+    }
+
+    function setTimerPreset(sec) {
+      state.timer.preset = sec;
+      state.timer.remaining = sec;
+      state.timer.running = false;
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      saveState();
+      renderTimerUI();
+    }
+
+    function addTimerSeconds(sec) {
+      state.timer.remaining = Math.max(0, state.timer.remaining + sec);
+      if (state.timer.remaining > state.timer.preset) state.timer.preset = state.timer.remaining;
+      renderTimerUI();
+    }
+
+    function resetTimer() {
+      state.timer.running = false;
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      state.timer.remaining = state.timer.preset;
+      renderTimerUI();
+    }
+
+    function toggleTimerSound() {
+      state.timer.sound = !state.timer.sound;
+      saveState();
+      renderTimerUI();
+    }
+
+    // HABITS HELPERS
+    function addCustomHabit() {
+      const nameEl = document.getElementById('new-habit-name');
+      const timeEl = document.getElementById('new-habit-time');
+      const name = (nameEl?.value || '').trim();
+      if (!name) { showToast('Enter a habit name first'); return; }
+      state.habits.push({ id: 'h_' + Date.now(), name, time: timeEl?.value || '20:00', streak: 0, doneDates: [] });
+      if (nameEl) nameEl.value = '';
+      saveState();
+      renderHabitsTab();
+      showToast('Habit added!');
+    }
+
+    function toggleHabitDone(i) {
+      const h = state.habits[i];
+      if (!h) return;
+      const today = todayKey();
+      h.doneDates = h.doneDates || [];
+      const idx = h.doneDates.indexOf(today);
+      if (idx >= 0) {
+        h.doneDates.splice(idx, 1);
+        h.streak = Math.max(0, (h.streak || 1) - 1);
+      } else {
+        h.doneDates.push(today);
+        h.streak = (h.streak || 0) + 1;
+      }
+      saveState();
+      renderHabitsTab();
+    }
+
+    function downloadHabitICS(i) {
+      const h = state.habits[i];
+      if (!h) return;
+      const [hh, mm] = (h.time || '20:00').split(':');
+      const now = new Date();
+      const dtStart = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}T${hh}${mm}00`;
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IronLog//Habits//EN',
+        'BEGIN:VEVENT', `UID:${h.id}@ironlog`, `DTSTART:${dtStart}`,
+        `SUMMARY:${h.name}`, 'RRULE:FREQ=DAILY', 'BEGIN:VALARM',
+        'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${h.name}`,
+        'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+      a.click();
+    }
+
+    // LIBRARY & PICKER
+    function renderLibrary() {
+      const chipsEl = document.getElementById('lib-muscle-chips');
+      const listEl = document.getElementById('library-list');
+      const countEl = document.getElementById('library-count-label');
+      if (!listEl) return;
+
+      if (chipsEl) {
+        chipsEl.innerHTML = MUSCLE_GROUPS.map(m => `
+          <button onclick="selectedMuscleChip='${m}';renderLibrary()" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border ${selectedMuscleChip === m ? 'accent-soft' : 'border-zinc-800 text-zinc-400'}">${m}</button>
+        `).join('');
+      }
+
+      const q = (document.getElementById('lib-search')?.value || '').toLowerCase();
+      const eq = document.getElementById('lib-equipment-filter')?.value || 'All';
+      const all = [...BASE_LIBRARY, ...state.customExercises];
+      const filtered = all.filter(ex =>
+        (selectedMuscleChip === 'All' || ex.muscle === selectedMuscleChip) &&
+        (eq === 'All' || ex.equipment === eq) &&
+        (!q || ex.name.toLowerCase().includes(q) || ex.muscle.toLowerCase().includes(q))
+      );
+      if (countEl) countEl.textContent = `${filtered.length} of ${all.length} exercises`;
+      listEl.innerHTML = filtered.map(ex => `
+        <div class="rounded-xl border px-3 py-2.5 flex items-center justify-between" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div>
+            <p class="text-xs font-bold text-white">${ex.name}</p>
+            <p class="text-[10px] text-zinc-400">${ex.muscle} • ${ex.equipment}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveCustomExercise() {
+      const name = (document.getElementById('cust-ex-name')?.value || '').trim();
+      if (!name) { showToast('Enter an exercise name'); return; }
+      const muscle = document.getElementById('cust-ex-muscle')?.value || 'Chest';
+      const equipment = document.getElementById('cust-ex-equip')?.value || 'Barbell';
+      state.customExercises.push({ name, muscle, equipment });
+      document.getElementById('cust-ex-name').value = '';
+      saveState();
+      closeModal('custom-exercise-modal');
+      renderLibrary();
+      showToast(`Added "${name}"`);
+    }
+
+    function openSwapOrAddModal(mode, index = -1) {
+      pickerContext = { mode, index };
+      const titleEl = document.getElementById('picker-modal-title');
+      if (titleEl) {
+        titleEl.textContent = mode === 'superset_add' ? 'Add A2 Superset Finisher' : mode === 'rotation_swap' ? 'Swap Exercise' : 'Select Exercise';
+      }
+      const searchEl = document.getElementById('picker-search');
+      if (searchEl) searchEl.value = '';
+      renderPickerList();
+      openModal('picker-modal');
+    }
+
+    function renderPickerList() {
+      const q = (document.getElementById('picker-search')?.value || '').toLowerCase();
+      const all = [...BASE_LIBRARY, ...state.customExercises].filter(ex =>
+        !q || ex.name.toLowerCase().includes(q) || ex.muscle.toLowerCase().includes(q)
+      );
+      document.getElementById('picker-list').innerHTML = all.map(ex => `
+        <button onclick="selectPickedExercise(${JSON.stringify(ex.name)})" class="w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between hover:border-emerald-500/50" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+          <div>
+            <p class="text-xs font-bold text-white">${ex.name}</p>
+            <p class="text-[10px] text-zinc-400">${ex.muscle} • ${ex.equipment}</p>
+          </div>
+          <span class="text-[11px] font-bold accent-text">+</span>
+        </button>
+      `).join('');
+    }
+
+    function selectPickedExercise(name) {
+      if (!pickerContext) return;
+      const { mode, index } = pickerContext;
+      if (mode === 'rotation_add') {
+        state.rotations[editorRotation][editorDay].push(name);
+        saveState();
+        renderPeriodizationTab();
+      } else if (mode === 'rotation_swap' && index >= 0) {
+        state.rotations[editorRotation][editorDay][index] = name;
+        saveState();
+        renderPeriodizationTab();
+      } else if (mode === 'active_add' && state.activeWorkout) {
+        const block = getBlockForWeek(state.activeWorkout.week);
+        const eff = getEffectiveWorkingTarget(name, state.activeWorkout.week, block);
+        state.activeWorkout.exercises.push({ name, isFinisher: false, capNote: eff.capped ? eff.capLabel : '', superset: null, sets: buildSetsForBlock(block, eff, false) });
+        saveState();
+        renderActiveWorkout();
+      } else if (mode === 'superset_add' && state.activeWorkout && index >= 0) {
+        state.activeWorkout.exercises[index].superset = {
+          name,
+          sets: [0, 1, 2].map(() => ({ target: '10–15', weight: '', reps: '', completed: false }))
+        };
+        saveState();
+        renderActiveWorkout();
+      }
+      closeModal('picker-modal');
+    }
+
+    // COACH & RESEARCH
+    function saveCoachKey() {
+      state.geminiApiKey = (document.getElementById('gemini-api-key')?.value || '').trim();
+      saveState();
+    }
+
+    function copyCoachSummary() {
+      const rot = getRotationForWeek(state.currentWeek);
+      const block = getBlockForWeek(state.currentWeek);
+      const caps = Object.entries(state.injuryCaps).filter(([, v]) => v.enabled).map(([k, v]) => `${k} (${v.capRange})`).join(', ') || 'None';
+      const recent = state.history.slice(0, 3).map(h => `- ${new Date(h.date).toLocaleDateString()}: ${h.dayName} (${formatNum(h.volume)} ${h.unit})`).join('\n') || 'None yet';
+      copyText(`IronLog v3 Progress\nWeek ${state.currentWeek} • Rotation ${rot} • ${block.name}\nJoint Caps: ${caps}\nRecent Workouts:\n${recent}`, 'Progress summary copied!');
+    }
+
+    async function askGeminiCoach() {
+      const key = (document.getElementById('gemini-api-key')?.value || state.geminiApiKey || '').trim();
+      const prompt = (document.getElementById('coach-prompt')?.value || '').trim();
+      const out = document.getElementById('coach-response');
+      if (!key) { showToast('Paste a Gemini API key first'); return; }
+      if (!prompt) { showToast('Enter a question first'); return; }
+      out.classList.remove('hidden');
+      out.textContent = 'Thinking...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        out.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+      } catch (e) {
+        out.textContent = 'Error contacting Gemini API.';
+      }
+    }
+
+    // HISTORY, CSV & BACKUP
+    function renderHistoryTab() {
+      const countEl = document.getElementById('history-count-label');
+      const totalWorkoutsEl = document.getElementById('stat-total-workouts');
+      const totalVolEl = document.getElementById('stat-total-volume');
+      const listEl = document.getElementById('history-list');
+      const ormEl = document.getElementById('stats-1rm-list');
+      if (!listEl) return;
+
+      const totalVol = state.history.reduce((sum, h) => sum + (h.volume || 0), 0);
+      if (countEl) countEl.textContent = `${state.history.length} workouts logged`;
+      if (totalWorkoutsEl) totalWorkoutsEl.textContent = state.history.length;
+      if (totalVolEl) totalVolEl.textContent = formatNum(totalVol);
+
+      if (!state.history.length) {
+        listEl.innerHTML = `<div class="rounded-2xl border p-4 text-center text-xs text-zinc-400" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">No workouts logged yet.</div>`;
+      } else {
+        listEl.innerHTML = state.history.map((h, idx) => `
+          <div class="rounded-2xl border p-3.5 flex items-center justify-between gap-2" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${h.dayName}</p>
+              <p class="text-[10px] text-zinc-400">${new Date(h.date).toLocaleDateString()} • Wk ${h.week} Rot ${h.rotation} • ${formatNum(h.volume)} ${h.unit}</p>
+            </div>
+            <button onclick="openHistoryDetail(${idx})" class="text-[10px] font-bold accent-text px-2.5 py-1 rounded-lg bg-zinc-900">View</button>
+          </div>
+        `).join('');
+      }
+
+      if (ormEl) {
+        const bests = {};
+        state.history.forEach(h => (h.exercises || []).forEach(ex => (ex.sets || []).forEach(s => {
+          if (s.completed && s.weight > 0 && s.reps > 0) {
+            const epley = s.weight * (1 + s.reps / 30);
+            if (!bests[ex.name] || epley > bests[ex.name]) bests[ex.name] = epley;
+          }
+        })));
+        const entries = Object.entries(bests).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        ormEl.innerHTML = entries.length ? entries.map(([name, val]) => `
+          <div class="py-2 flex items-center justify-between text-xs"><span class="text-zinc-200">${name}</span><span class="font-extrabold accent-text">${Math.round(val)} ${state.unit}</span></div>
+        `).join('') : `<p class="py-2 text-xs text-zinc-500">Complete a set with weight &amp; reps to calculate 1RM.</p>`;
+      }
+    }
+
+    function openHistoryDetail(idx) {
+      const h = state.history[idx];
+      if (!h) return;
+      document.getElementById('detail-title').textContent = h.dayName;
+      document.getElementById('detail-meta').textContent = `${new Date(h.date).toLocaleString()} • Wk ${h.week} Rot ${h.rotation} • ${h.blockName}`;
+      document.getElementById('detail-body').innerHTML = (h.exercises || []).map(ex => `
+        <div class="rounded-xl border p-2.5" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+          <p class="text-xs font-bold text-white">${ex.name}</p>
+          <p class="text-[10px] text-zinc-400 mt-1">${(ex.sets || []).filter(s => s.completed).map(s => `${s.weight || 0}${h.unit}×${s.reps || 0}`).join(' • ') || 'No completed sets'}</p>
+        </div>
+      `).join('');
+      openModal('history-detail-modal');
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Week', 'Rotation', 'Block', 'Day', 'Exercise', 'Set_Type', 'Weight', 'Reps', 'Unit']];
+      state.history.forEach(h => (h.exercises || []).forEach(ex => (ex.sets || []).forEach(s => {
+        if (s.completed) rows.push([h.date, h.week, h.rotation, `"${h.blockName}"`, `"${h.dayName}"`, `"${ex.name}"`, s.type, s.weight || 0, s.reps || 0, h.unit]);
+      })));
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ironlog-history.csv';
+      a.click();
+      showToast('CSV exported!');
+    }
+
+    function exportJSONBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ironlog-backup-${todayKey()}.json`;
+      a.click();
+      showToast('JSON backup downloaded!');
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = migrateData(JSON.parse(e.target.result));
+          saveState();
+          renderWorkoutTab();
+          renderPeriodizationTab();
+          renderHabitsTab();
+          renderHistoryTab();
+          showToast('Backup restored!');
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copyLatestForAppleHealth() {
+      const h = state.history[0];
+      if (!h) { showToast('No workouts logged yet'); return; }
+      copyText(`Workout: Traditional Strength Training\nDate: ${new Date(h.date).toISOString()}\nDuration: ${Math.max(1, Math.round((h.durationSec || 0) / 60))} min\nVolume: ${formatNum(h.volume)} ${h.unit}\nNotes: ${h.dayName} (Wk ${h.week}, Rot ${h.rotation})`, 'Copied for Apple Health!');
+    }
+
+    window.onload = function () {
+      loadState();
+      document.documentElement.setAttribute('data-theme', state.theme || 'zinc');
+      document.body.classList.toggle('emulator-on', state.emulatorFrame !== false);
+      document.getElementById('emu-toggle-btn').textContent = `Frame: ${state.emulatorFrame !== false ? 'ON' : 'OFF'}`;
+      document.getElementById('unit-toggle-btn').textContent = state.unit.toUpperCase();
+      document.getElementById('drive-webhook-url').value = state.driveWebhookUrl || '';
+      document.getElementById('drive-secret-token').value = state.secretToken || '';
+      renderWorkoutTab();
+      renderTimerUI();
+      renderPeriodizationTab();
+      renderHabitsTab();
+      renderLibrary();
+      renderHistoryTab();
+    };
+  </script>
+</body>
+</html>
