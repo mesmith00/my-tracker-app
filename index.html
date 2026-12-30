@@ -8,13 +8,13 @@
   <!-- iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="IronLog v3" />
+  <meta name="apple-mobile-web-app-title" content="IronLog v3.2" />
   <meta name="theme-color" content="#09090b" />
 
   <!-- Inline SVG Data URI apple-touch-icon -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Crect x='24' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3Crect x='46' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='62' y='83' width='56' height='14' rx='4' fill='%23f4f4f5'/%3E%3Crect x='118' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='134' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3C/svg%3E" />
 
-  <title>IronLog v3 — Periodization &amp; Emulator</title>
+  <title>IronLog v3.2 — Periodization &amp; Emulator</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -86,7 +86,6 @@
       background-color: var(--bg-canvas);
       color: var(--text-primary);
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
     }
 
     .accent-text { color: var(--accent); }
@@ -152,7 +151,7 @@
 
     .pt-safe { padding-top: calc(var(--sat) + 10px); }
     .pb-safe-nav { padding-bottom: calc(var(--sab) + 8px); }
-    .pb-content { padding-bottom: 24px; }
+    .pb-content { padding-bottom: calc(var(--sab) + 210px); }
 
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -196,7 +195,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="text-lg font-extrabold tracking-tight leading-none text-white">IronLog</h1>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded accent-soft uppercase tracking-wider">v3</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded accent-soft uppercase tracking-wider">v3.2</span>
             </div>
             <p id="header-subtitle" class="text-xs text-zinc-400 mt-0.5 font-medium truncate">Wk 1 • Rot A • Hypertrophy I</p>
           </div>
@@ -1576,7 +1575,7 @@ function doPost(e) {
       const block = getBlockForWeek(state.currentWeek);
       const caps = Object.entries(state.injuryCaps).filter(([, v]) => v.enabled).map(([k, v]) => `${k} (${v.capRange})`).join(', ') || 'None';
       const recent = state.history.slice(0, 3).map(h => `- ${new Date(h.date).toLocaleDateString()}: ${h.dayName} (${formatNum(h.volume)} ${h.unit})`).join('\n') || 'None yet';
-      copyText(`IronLog v3 Progress\nWeek ${state.currentWeek} • Rotation ${rot} • ${block.name}\nJoint Caps: ${caps}\nRecent Workouts:\n${recent}`, 'Progress summary copied!');
+      copyText(`IronLog v3.2 Progress\nWeek ${state.currentWeek} • Rotation ${rot} • ${block.name}\nJoint Caps: ${caps}\nRecent Workouts:\n${recent}`, 'Progress summary copied!');
     }
 
     async function askGeminiCoach() {
