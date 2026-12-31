@@ -8,13 +8,13 @@
   <!-- iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="IronLog v3.2" />
+  <meta name="apple-mobile-web-app-title" content="IronLog v3.3" />
   <meta name="theme-color" content="#09090b" />
 
   <!-- Inline SVG Data URI apple-touch-icon -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Crect x='24' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3Crect x='46' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='62' y='83' width='56' height='14' rx='4' fill='%23f4f4f5'/%3E%3Crect x='118' y='60' width='16' height='60' rx='5' fill='%2322c55e'/%3E%3Crect x='134' y='74' width='22' height='32' rx='6' fill='%2322c55e'/%3E%3C/svg%3E" />
 
-  <title>IronLog v3.2 — Periodization &amp; Emulator</title>
+  <title>IronLog v3.3 — Periodization &amp; Emulator</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -195,7 +195,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="text-lg font-extrabold tracking-tight leading-none text-white">IronLog</h1>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded accent-soft uppercase tracking-wider">v3.2</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded accent-soft uppercase tracking-wider">v3.3</span>
             </div>
             <p id="header-subtitle" class="text-xs text-zinc-400 mt-0.5 font-medium truncate">Wk 1 • Rot A • Hypertrophy I</p>
           </div>
@@ -1526,7 +1526,7 @@ function doPost(e) {
         !q || ex.name.toLowerCase().includes(q) || ex.muscle.toLowerCase().includes(q)
       );
       document.getElementById('picker-list').innerHTML = all.map(ex => `
-        <button onclick="selectPickedExercise(${JSON.stringify(ex.name)})" class="w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between hover:border-emerald-500/50" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
+        <button data-name="${ex.name.replace(/"/g, '&quot;')}" onclick="selectPickedExercise(this.dataset.name)" class="w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between hover:border-emerald-500/50" style="background-color: var(--bg-canvas); border-color: var(--border-subtle);">
           <div>
             <p class="text-xs font-bold text-white">${ex.name}</p>
             <p class="text-[10px] text-zinc-400">${ex.muscle} • ${ex.equipment}</p>
@@ -1537,22 +1537,27 @@ function doPost(e) {
     }
 
     function selectPickedExercise(name) {
-      if (!pickerContext) return;
+      if (!pickerContext || !name) return;
       const { mode, index } = pickerContext;
       if (mode === 'rotation_add') {
         state.rotations[editorRotation][editorDay].push(name);
         saveState();
         renderPeriodizationTab();
+        renderWorkoutTab();
+        showToast(`Added "${name}" to Rot ${editorRotation} Day ${editorDay}`);
       } else if (mode === 'rotation_swap' && index >= 0) {
         state.rotations[editorRotation][editorDay][index] = name;
         saveState();
         renderPeriodizationTab();
+        renderWorkoutTab();
+        showToast(`Swapped to "${name}"`);
       } else if (mode === 'active_add' && state.activeWorkout) {
         const block = getBlockForWeek(state.activeWorkout.week);
         const eff = getEffectiveWorkingTarget(name, state.activeWorkout.week, block);
         state.activeWorkout.exercises.push({ name, isFinisher: false, capNote: eff.capped ? eff.capLabel : '', superset: null, sets: buildSetsForBlock(block, eff, false) });
         saveState();
         renderActiveWorkout();
+        showToast(`Added "${name}" to workout`);
       } else if (mode === 'superset_add' && state.activeWorkout && index >= 0) {
         state.activeWorkout.exercises[index].superset = {
           name,
@@ -1560,6 +1565,7 @@ function doPost(e) {
         };
         saveState();
         renderActiveWorkout();
+        showToast(`Added A2 superset "${name}"`);
       }
       closeModal('picker-modal');
     }
